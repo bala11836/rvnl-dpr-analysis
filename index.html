@@ -5,549 +5,512 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>RVNL-03 DPR — Sheet Link Map</title>
 <style>
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+  
   * { margin: 0; padding: 0; box-sizing: border-box; }
-  body { background: #0a0e1a; font-family: 'Inter', sans-serif; color: #e0e4f0; overflow: hidden; }
   
-  #canvas-container {
-    width: 100vw; height: 100vh; overflow: hidden; cursor: grab; position: relative;
-  }
-  #canvas-container:active { cursor: grabbing; }
-  
-  #canvas {
-    position: absolute; transform-origin: 0 0;
-    width: 2800px; height: 2000px;
+  body {
+    background: #080c18;
+    font-family: 'Inter', sans-serif;
+    color: #d0d8f0;
+    min-height: 100vh;
   }
 
-  /* Controls */
-  .controls {
-    position: fixed; top: 16px; right: 16px; z-index: 100;
-    display: flex; gap: 8px; align-items: center;
+  /* Header */
+  .header {
+    background: linear-gradient(135deg, #0f1530, #141a38);
+    border-bottom: 1px solid #1e2850;
+    padding: 28px 40px;
+    text-align: center;
   }
-  .controls button {
-    background: #1a1f35; border: 1px solid #2a3050; color: #8890b0;
-    padding: 8px 14px; border-radius: 8px; cursor: pointer; font-size: 14px;
-    transition: all 0.2s;
+  .header h1 {
+    font-size: 26px;
+    font-weight: 800;
+    background: linear-gradient(90deg, #60a5fa, #a78bfa, #f472b6);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
   }
-  .controls button:hover { background: #252b45; color: #fff; border-color: #4a5080; }
-  .zoom-label { color: #6670a0; font-size: 13px; }
+  .header p { color: #6678a8; font-size: 14px; margin-top: 6px; }
+  .stats-row {
+    display: flex; justify-content: center; gap: 32px; margin-top: 16px; flex-wrap: wrap;
+  }
+  .stat {
+    background: #111830; border: 1px solid #1e2850; border-radius: 10px;
+    padding: 10px 20px; text-align: center;
+  }
+  .stat-num { font-size: 22px; font-weight: 800; color: #60a5fa; }
+  .stat-label { font-size: 11px; color: #6678a8; margin-top: 2px; }
 
-  /* Title */
-  .title-bar {
-    position: fixed; top: 16px; left: 16px; z-index: 100;
-    background: linear-gradient(135deg, #0d1225, #151b35); border: 1px solid #1e2545;
-    border-radius: 12px; padding: 14px 20px;
-  }
-  .title-bar h1 { font-size: 16px; font-weight: 700; color: #7dd3fc; }
-  .title-bar p { font-size: 12px; color: #6670a0; margin-top: 4px; }
-
-  /* Legend */
-  .legend {
-    position: fixed; bottom: 16px; left: 16px; z-index: 100;
-    background: #0d1225ee; border: 1px solid #1e2545; border-radius: 12px;
-    padding: 14px 18px; display: flex; gap: 16px; flex-wrap: wrap;
-  }
-  .legend-item { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #8890b0; }
-  .legend-dot { width: 12px; height: 12px; border-radius: 3px; }
-
-  /* Group boxes */
-  .group {
-    position: absolute; border-radius: 16px; padding: 16px; border: 1px solid;
-  }
-  .group-label {
-    font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 1.5px;
-    margin-bottom: 12px; display: flex; align-items: center; gap: 6px;
-  }
-  .group-icon { font-size: 14px; }
-
-  /* Nodes */
-  .node {
-    position: absolute; border-radius: 10px; padding: 10px 14px;
-    border: 1px solid; cursor: pointer; transition: all 0.25s; min-width: 140px;
-  }
-  .node:hover { transform: scale(1.05); z-index: 50; }
-  .node-title { font-size: 12px; font-weight: 700; line-height: 1.3; }
-  .node-detail { font-size: 10px; opacity: 0.7; margin-top: 3px; line-height: 1.4; }
-  .node-badge {
-    display: inline-block; font-size: 9px; font-weight: 700; padding: 2px 6px;
-    border-radius: 4px; margin-top: 4px;
+  /* Main container */
+  .container {
+    max-width: 1200px; margin: 0 auto; padding: 30px 20px 60px;
   }
 
-  /* Color themes */
-  .grp-input { background: #0a1a25; border-color: #1a4060; }
-  .grp-input .group-label { color: #38bdf8; }
-  
-  .grp-standalone { background: #1a0a20; border-color: #3a1a50; }
-  .grp-standalone .group-label { color: #c084fc; }
-  
-  .grp-boq { background: #0a1a15; border-color: #1a5040; }
-  .grp-boq .group-label { color: #34d399; }
-  
-  .grp-engine { background: #1a1a05; border-color: #504a1a; }
-  .grp-engine .group-label { color: #fbbf24; }
-  
-  .grp-archive { background: #1a1008; border-color: #503a10; }
-  .grp-archive .group-label { color: #fb923c; }
-  
-  .grp-output { background: #1a0a0a; border-color: #502020; }
-  .grp-output .group-label { color: #f87171; }
-  
-  .grp-viz { background: #0a0a1a; border-color: #202060; }
-  .grp-viz .group-label { color: #818cf8; }
-  
-  .grp-delay { background: #1a1510; border-color: #504020; }
-  .grp-delay .group-label { color: #fcd34d; }
-  
-  .grp-turnover { background: #0a1518; border-color: #1a4550; }
-  .grp-turnover .group-label { color: #22d3ee; }
-
-  .nd-input { background: #0d2035; border-color: #1e4a70; color: #7dd3fc; }
-  .nd-standalone { background: #1f0d30; border-color: #3f1d60; color: #d4a5ff; }
-  .nd-boq { background: #0d2520; border-color: #1e5545; color: #6ee7b7; }
-  .nd-engine { background: #252510; border-color: #555520; color: #fde047; }
-  .nd-engine-hub { background: #302808; border-color: #806020; color: #fbbf24; box-shadow: 0 0 20px #fbbf2430; }
-  .nd-archive { background: #251a08; border-color: #604518; color: #fdba74; }
-  .nd-output { background: #2a0d0d; border-color: #603030; color: #fca5a5; }
-  .nd-output-main { background: #3a1010; border-color: #802020; color: #f87171; box-shadow: 0 0 20px #f8717130; }
-  .nd-viz { background: #0d0d2a; border-color: #252570; color: #a5b4fc; }
-  .nd-delay { background: #2a2210; border-color: #605020; color: #fde68a; }
-  .nd-turnover { background: #0d2025; border-color: #1e5060; color: #67e8f9; }
-
-  .badge-visible { background: #22c55e30; color: #4ade80; }
-  .badge-hidden { background: #64748b30; color: #94a3b8; }
-  .badge-hub { background: #f59e0b30; color: #fbbf24; }
-  .badge-standalone { background: #a855f730; color: #c084fc; }
-
-  /* SVG arrows */
-  svg.arrows {
-    position: absolute; top: 0; left: 0; width: 100%; height: 100%;
-    pointer-events: none; z-index: 1;
+  /* Layer */
+  .layer {
+    margin-bottom: 8px; position: relative;
   }
-  .arrow-line { stroke-width: 1.5; fill: none; opacity: 0.5; }
-  .arrow-label {
-    font-size: 9px; font-family: 'Inter', sans-serif; font-weight: 600; fill: #8890b0;
+  .layer-header {
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 16px; padding: 0 8px;
   }
-  .arrow-bg { fill: #0a0e1a; opacity: 0.85; }
+  .layer-num {
+    width: 36px; height: 36px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 16px; font-weight: 800; flex-shrink: 0;
+  }
+  .layer-title { font-size: 18px; font-weight: 700; }
+  .layer-desc { font-size: 12px; color: #6678a8; margin-left: auto; }
+
+  /* Cards grid */
+  .cards { display: flex; gap: 12px; flex-wrap: wrap; padding: 0 8px; }
+  
+  .card {
+    border-radius: 12px; padding: 16px 18px; border: 1px solid;
+    flex: 1; min-width: 160px; position: relative; transition: transform 0.2s;
+  }
+  .card:hover { transform: translateY(-3px); }
+  .card-name { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  .card-info { font-size: 11px; line-height: 1.6; opacity: 0.75; }
+  .card-info b { opacity: 1; }
+  .card-tag {
+    display: inline-block; font-size: 9px; font-weight: 700; padding: 3px 8px;
+    border-radius: 5px; margin-top: 6px; letter-spacing: 0.5px;
+  }
+
+  /* Card colors */
+  .card-standalone {
+    background: #13102a; border-color: #2a1f55;
+    color: #c4b5fd;
+  }
+  .card-input {
+    background: #0c1a2e; border-color: #1a3a60;
+    color: #7dd3fc;
+  }
+  .card-engine {
+    background: #1a1a08; border-color: #3a3a15;
+    color: #fde047;
+  }
+  .card-engine.hub {
+    background: #201c05; border-color: #5a4a10;
+    color: #fbbf24;
+    box-shadow: 0 0 25px #fbbf2415, 0 4px 20px #00000040;
+  }
+  .card-output {
+    background: #1e0c0c; border-color: #4a2020;
+    color: #fca5a5;
+  }
+  .card-output.main {
+    background: #2a0e0e; border-color: #6a2525;
+    color: #f87171;
+    box-shadow: 0 0 25px #f8717115, 0 4px 20px #00000040;
+  }
+  .card-viz {
+    background: #0e0e28; border-color: #252560;
+    color: #a5b4fc;
+  }
+  .card-delay {
+    background: #1e1808; border-color: #4a3a10;
+    color: #fde68a;
+  }
+  .card-turnover {
+    background: #081a20; border-color: #104050;
+    color: #67e8f9;
+  }
+  .card-archive {
+    background: #1a1208; border-color: #4a3010;
+    color: #fdba74;
+  }
+  .card-boq {
+    background: #0a1a15; border-color: #1a4535;
+    color: #6ee7b7;
+  }
+
+  .tag-visible { background: #22c55e20; color: #4ade80; }
+  .tag-hidden { background: #64748b20; color: #94a3b8; }
+  .tag-hub { background: #f59e0b20; color: #fbbf24; }
+  .tag-standalone { background: #a855f720; color: #c084fc; }
+  .tag-main { background: #ef444420; color: #f87171; }
+
+  /* Flow arrows between layers */
+  .flow-arrow {
+    display: flex; align-items: center; justify-content: center;
+    padding: 10px 0; gap: 16px; flex-wrap: wrap;
+  }
+  .arrow-pill {
+    display: flex; align-items: center; gap: 6px;
+    background: #111830; border: 1px solid #1e2850; border-radius: 20px;
+    padding: 6px 14px; font-size: 11px; font-weight: 600;
+  }
+  .arrow-pill .arrow-icon { font-size: 14px; }
+  .arrow-pill .refs { color: #60a5fa; font-weight: 700; }
+
+  /* Connections table */
+  .connections-section {
+    margin-top: 40px;
+    background: #0c1020; border: 1px solid #1a2040; border-radius: 16px;
+    padding: 24px; overflow-x: auto;
+  }
+  .connections-section h2 {
+    font-size: 18px; font-weight: 700; color: #a5b4fc; margin-bottom: 16px;
+  }
+  .conn-table {
+    width: 100%; border-collapse: collapse; font-size: 13px;
+  }
+  .conn-table th {
+    text-align: left; padding: 10px 14px; background: #111835;
+    color: #8090c0; font-weight: 600; font-size: 11px;
+    text-transform: uppercase; letter-spacing: 1px;
+    border-bottom: 1px solid #1a2545;
+  }
+  .conn-table td {
+    padding: 9px 14px; border-bottom: 1px solid #12183080;
+  }
+  .conn-table tr:hover td { background: #111830; }
+  .conn-table .from-col { color: #fbbf24; font-weight: 600; }
+  .conn-table .to-col { color: #60a5fa; font-weight: 600; }
+  .conn-table .count-col { color: #4ade80; font-weight: 700; text-align: right; }
+  .conn-table .type-col { color: #94a3b8; font-size: 11px; }
+
+  /* Responsive */
+  @media (max-width: 768px) {
+    .header h1 { font-size: 20px; }
+    .cards { flex-direction: column; }
+    .card { min-width: auto; }
+    .container { padding: 20px 12px 40px; }
+  }
 </style>
 </head>
 <body>
 
-<div class="title-bar">
-  <h1>📊 RVNL-03_HO_DPR — Verified Sheet Link Map</h1>
-  <p>31 sheets | 19,687 cross-sheet formulas | Drag to pan, scroll to zoom</p>
+<!-- ===== HEADER ===== -->
+<div class="header">
+  <h1>RVNL-03_HO_DPR — Complete Sheet Link Map</h1>
+  <p>Daily Progress Report for Tunnel Construction (T-9, T-10-MT, T-10-ET) • Verified by scanning every formula</p>
+  <div class="stats-row">
+    <div class="stat"><div class="stat-num">31</div><div class="stat-label">Total Sheets</div></div>
+    <div class="stat"><div class="stat-num">19,687</div><div class="stat-label">Cross-Sheet Formulas</div></div>
+    <div class="stat"><div class="stat-num">₹130.93 Cr</div><div class="stat-label">Project Value</div></div>
+    <div class="stat"><div class="stat-num">11,291 m</div><div class="stat-label">Tunnel Length (100%)</div></div>
+    <div class="stat"><div class="stat-num">5,020</div><div class="stat-label">Named Ranges</div></div>
+  </div>
 </div>
 
-<div class="controls">
-  <span class="zoom-label" id="zoom-label">100%</span>
-  <button onclick="zoomIn()">＋</button>
-  <button onclick="zoomOut()">－</button>
-  <button onclick="resetView()">Reset</button>
+<div class="container">
+
+<!-- ===== LAYER 1: STANDALONE ===== -->
+<div class="layer">
+  <div class="layer-header">
+    <div class="layer-num" style="background:#2a1f55; color:#c4b5fd;">1</div>
+    <div class="layer-title" style="color:#c4b5fd;">Standalone Sheets (No Links to Other Sheets)</div>
+    <div class="layer-desc">6 sheets • Used as reference databases, not connected by formulas</div>
+  </div>
+  <div class="cards">
+    <div class="card card-standalone">
+      <div class="card-name">T9 MT Blocks</div>
+      <div class="card-info">258 lining blocks<br>Chainage 63+582 → 64+880<br>Niches, OHE Pits, status</div>
+      <div class="card-tag tag-standalone">⬤ STANDALONE</div>
+    </div>
+    <div class="card card-standalone">
+      <div class="card-name">T10 MT Blocks</div>
+      <div class="card-info">384 lining blocks<br>Chainage 67+350 → 69+350<br>Cross passages, drainage</div>
+      <div class="card-tag tag-standalone">⬤ STANDALONE</div>
+    </div>
+    <div class="card card-standalone">
+      <div class="card-name">T10 ET Blocks</div>
+      <div class="card-info">400 lining blocks<br>Escape tunnel sections</div>
+      <div class="card-tag tag-standalone">⬤ STANDALONE</div>
+    </div>
+    <div class="card card-standalone">
+      <div class="card-name">Activity_Table</div>
+      <div class="card-info">61,882 cells • 0 formulas<br>Master activity list<br>Used via VBA/structured refs</div>
+      <div class="card-tag tag-standalone">⬤ STANDALONE</div>
+    </div>
+    <div class="card card-standalone">
+      <div class="card-name">Helper</div>
+      <div class="card-info">98 cells<br>Dropdown/lookup values</div>
+      <div class="card-tag tag-hidden">HIDDEN</div>
+    </div>
+    <div class="card card-standalone">
+      <div class="card-name">DATES</div>
+      <div class="card-info">6,025 cells<br>Calendar data</div>
+      <div class="card-tag tag-hidden">HIDDEN</div>
+    </div>
+  </div>
 </div>
 
-<div class="legend">
-  <div class="legend-item"><div class="legend-dot" style="background:#38bdf8"></div>Data Input</div>
-  <div class="legend-item"><div class="legend-dot" style="background:#c084fc"></div>Standalone (No Links)</div>
-  <div class="legend-item"><div class="legend-dot" style="background:#34d399"></div>BOQ / Rates</div>
-  <div class="legend-item"><div class="legend-dot" style="background:#fbbf24"></div>Day-Wise Engine</div>
-  <div class="legend-item"><div class="legend-dot" style="background:#fb923c"></div>Monthly Archives</div>
-  <div class="legend-item"><div class="legend-dot" style="background:#f87171"></div>Main Output</div>
-  <div class="legend-item"><div class="legend-dot" style="background:#818cf8"></div>Visualization</div>
-  <div class="legend-item"><div class="legend-dot" style="background:#fcd34d"></div>Delay & Breakdown</div>
-  <div class="legend-item"><div class="legend-dot" style="background:#22d3ee"></div>Turnover</div>
+<!-- ===== LAYER 2: INPUT ===== -->
+<div class="layer">
+  <div class="layer-header">
+    <div class="layer-num" style="background:#1a3a60; color:#7dd3fc;">2</div>
+    <div class="layer-title" style="color:#7dd3fc;">Data Input Layer</div>
+    <div class="layer-desc">3 sheets • Where raw data enters the system</div>
+  </div>
+  <div class="cards">
+    <div class="card card-input">
+      <div class="card-name">Update Table</div>
+      <div class="card-info">External/VBA data source<br>Feeds daily quantities via <b>SUMIFS</b></div>
+      <div class="card-tag tag-hidden">EXTERNAL</div>
+    </div>
+    <div class="card card-input">
+      <div class="card-name">CalPopUp</div>
+      <div class="card-info">VBA Calendar popup<br>Date selection tool</div>
+      <div class="card-tag tag-hidden">HIDDEN</div>
+    </div>
+    <div class="card card-input">
+      <div class="card-name">Date_Helper</div>
+      <div class="card-info">Generates date sequences<br>Sends <b>31 refs</b> → Day Wise Dec-25</div>
+      <div class="card-tag tag-hidden">HIDDEN</div>
+    </div>
+  </div>
 </div>
 
-<div id="canvas-container">
-<div id="canvas">
+<!-- Arrow: Input → Engine -->
+<div class="flow-arrow">
+  <div class="arrow-pill"><span class="arrow-icon">⬇️</span> SUMIFS formulas + <span class="refs">31 date refs</span> flow down</div>
+</div>
 
-<!-- SVG for arrows (drawn by JS) -->
-<svg class="arrows" id="arrows-svg"></svg>
+<!-- ===== LAYER 3: ENGINE + BOQ ===== -->
+<div class="layer">
+  <div class="layer-header">
+    <div class="layer-num" style="background:#3a3a15; color:#fde047;">3</div>
+    <div class="layer-title" style="color:#fde047;">Data Processing Engine + BOQ Rates</div>
+    <div class="layer-desc">5 sheets • The heart of the system — processes all daily data</div>
+  </div>
+  <div class="cards">
+    <div class="card card-engine" style="flex:1.2;">
+      <div class="card-name">Day Wise December-25</div>
+      <div class="card-info">
+        13,453 cells • 10,439 formulas<br>
+        755 rows × 16,381 cols<br>
+        Raw daily entry sheet<br>
+        Sends <b>4,756 formulas →</b> to the Hub
+      </div>
+      <div class="card-tag tag-hidden">HIDDEN</div>
+    </div>
+    <div class="card card-engine hub" style="flex:2;">
+      <div class="card-name">⭐ December-25 day Wise R — CENTRAL HUB</div>
+      <div class="card-info">
+        <b>130,116 cells • 125,740 formulas</b><br>
+        693 rows × 272 cols<br>
+        Processes ALL daily data for the entire month<br>
+        Every other sheet reads from this one<br>
+        Receives from: Day Wise Dec-25 (4,756) + Update Table (SUMIFS)
+      </div>
+      <div class="card-tag tag-hub">⭐ CENTRAL HUB • VISIBLE</div>
+    </div>
+  </div>
+  <div class="cards" style="margin-top:12px;">
+    <div class="card card-boq">
+      <div class="card-name">T-9 (BOQ)</div>
+      <div class="card-info">686 rows × 77 cols<br>Unit rates for T-9 tunnel<br>Sends <b>5 refs →</b> Hub</div>
+    </div>
+    <div class="card card-boq">
+      <div class="card-name">T-10-MT (BOQ)</div>
+      <div class="card-info">280 rows • Rates for T-10 Main Tunnel</div>
+      <div class="card-tag tag-visible">VISIBLE</div>
+    </div>
+    <div class="card card-boq">
+      <div class="card-name">T-10-ET (BOQ)</div>
+      <div class="card-info">265 rows • Rates for T-10 Escape Tunnel</div>
+      <div class="card-tag tag-visible">VISIBLE</div>
+    </div>
+  </div>
+</div>
 
-<!-- ==================== STANDALONE REFERENCE (Top-Left) ==================== -->
-<div class="group grp-standalone" style="left:30px; top:30px; width:720px; height:170px;">
-  <div class="group-label"><span class="group-icon">📋</span> STANDALONE REFERENCE — No Cross-Sheet Links</div>
+<!-- Arrow: Engine → Output -->
+<div class="flow-arrow">
+  <div class="arrow-pill"><span class="arrow-icon">⬇️</span> Hub sends <span class="refs">3,524 formulas</span> each to 3 output sheets</div>
+</div>
+
+<!-- ===== LAYER 4: MAIN OUTPUT ===== -->
+<div class="layer">
+  <div class="layer-header">
+    <div class="layer-num" style="background:#4a2020; color:#f87171;">4</div>
+    <div class="layer-title" style="color:#f87171;">Main Output — The DPR Reports</div>
+    <div class="layer-desc">3 sheets • What stakeholders actually see</div>
+  </div>
+  <div class="cards">
+    <div class="card card-output">
+      <div class="card-name">31-12-2025</div>
+      <div class="card-info">Monthly snapshot<br>Reads <b>3,524 refs</b> ← Hub</div>
+      <div class="card-tag tag-hidden">HIDDEN</div>
+    </div>
+    <div class="card card-output">
+      <div class="card-name">01-12-2025</div>
+      <div class="card-info">Month-start snapshot<br>Reads <b>3,524 refs</b> ← Hub</div>
+      <div class="card-tag tag-hidden">HIDDEN</div>
+    </div>
+    <div class="card card-output main" style="flex:2;">
+      <div class="card-name">⭐ 30-06-2026 — MAIN DPR SUMMARY</div>
+      <div class="card-info">
+        <b>6,655 cells • 5,536 formulas</b><br>
+        260 rows × 186 cols<br>
+        Reads <b>3,524 refs</b> ← Hub<br>
+        Weekly Plan vs Achieved • Physical & Financial Progress<br>
+        <b>Grand Total: ₹130.93 Crores</b> • Achievement: 56.28%
+      </div>
+      <div class="card-tag tag-main">⭐ MAIN OUTPUT • VISIBLE</div>
+    </div>
+  </div>
+</div>
+
+<!-- Arrow: Output → Reports -->
+<div class="flow-arrow">
+  <div class="arrow-pill"><span class="arrow-icon">⬇️</span> DPR feeds into <span class="refs">Visualizations</span>, <span class="refs">Delay Analysis</span> & <span class="refs">Turnover Reports</span></div>
+</div>
+
+<!-- ===== LAYER 5: REPORTS ===== -->
+<div class="layer">
+  <div class="layer-header">
+    <div class="layer-num" style="background:#252560; color:#a5b4fc;">5</div>
+    <div class="layer-title" style="color:#a5b4fc;">Reports, Charts & Analysis</div>
+    <div class="layer-desc">14 sheets • Visualization, delays, turnover analysis, archives</div>
+  </div>
   
-  <div class="node nd-standalone" id="n-t9blocks" style="left:16px; top:45px; width:130px;">
-    <div class="node-title">T9 MT Blocks</div>
-    <div class="node-detail">258 blocks<br>CH 63+582→64+880</div>
-    <div class="node-badge badge-standalone">STANDALONE</div>
+  <!-- Visualization -->
+  <div style="margin-bottom:12px; padding:0 8px;">
+    <div style="font-size:12px; font-weight:700; color:#818cf8; margin-bottom:8px;">📊 VISUALIZATION (read from Hub)</div>
   </div>
-  
-  <div class="node nd-standalone" id="n-t10mtblocks" style="left:162px; top:45px; width:130px;">
-    <div class="node-title">T10 MT Blocks</div>
-    <div class="node-detail">384 blocks<br>CH 67+350→69+350</div>
-    <div class="node-badge badge-standalone">STANDALONE</div>
-  </div>
-  
-  <div class="node nd-standalone" id="n-t10etblocks" style="left:308px; top:45px; width:130px;">
-    <div class="node-title">T10 ET Blocks</div>
-    <div class="node-detail">400 blocks</div>
-    <div class="node-badge badge-standalone">STANDALONE</div>
-  </div>
-  
-  <div class="node nd-standalone" id="n-activity" style="left:454px; top:45px; width:130px;">
-    <div class="node-title">Activity_Table</div>
-    <div class="node-detail">61,882 cells<br>0 formulas</div>
-    <div class="node-badge badge-standalone">STANDALONE</div>
+  <div class="cards" style="margin-bottom:16px;">
+    <div class="card card-viz">
+      <div class="card-name">Bar Charts</div>
+      <div class="card-info">Reads <b>551 refs</b> ← Hub<br>Monthly progress bars</div>
+    </div>
+    <div class="card card-viz">
+      <div class="card-name">Bar Charts1</div>
+      <div class="card-info">Reads <b>94 refs</b> ← Bar Charts<br>Alternate chart view</div>
+      <div class="card-tag tag-hidden">HIDDEN</div>
+    </div>
+    <div class="card card-viz">
+      <div class="card-name">S Curve</div>
+      <div class="card-info">Reads <b>247 refs</b> ← Hub<br>Cumulative progress curve</div>
+    </div>
   </div>
 
-  <div class="node nd-standalone" id="n-helper" style="left:16px; top:120px; width:110px;">
-    <div class="node-title">Helper</div>
-    <div class="node-detail">98 cells, Lookups</div>
+  <!-- Delay -->
+  <div style="margin-bottom:12px; padding:0 8px;">
+    <div style="font-size:12px; font-weight:700; color:#fcd34d; margin-bottom:8px;">⚠️ DELAY & BREAKDOWN (read from Hub)</div>
   </div>
-  <div class="node nd-standalone" id="n-dates" style="left:142px; top:120px; width:110px;">
-    <div class="node-title">DATES</div>
-    <div class="node-detail">6,025 cells</div>
+  <div class="cards" style="margin-bottom:16px;">
+    <div class="card card-delay">
+      <div class="card-name">Delays</div>
+      <div class="card-info">Reads <b>3,188 refs</b> ← Hub<br>+ 1 ref ← DPR<br>Master delay register</div>
+    </div>
+    <div class="card card-delay">
+      <div class="card-name">Delay</div>
+      <div class="card-info">Reads <b>30 refs</b> ← Hub<br>Delay summary</div>
+      <div class="card-tag tag-hidden">HIDDEN</div>
+    </div>
+    <div class="card card-delay">
+      <div class="card-name">Delay Dec-25</div>
+      <div class="card-info">1 ref ← Hub<br>December delays</div>
+    </div>
+    <div class="card card-delay">
+      <div class="card-name">Breakdown Dec-25</div>
+      <div class="card-info">1 ref ← Hub<br>Equipment breakdowns</div>
+    </div>
+    <div class="card card-delay" style="flex:1.5;">
+      <div class="card-name">Turnover Delays reasons July.25</div>
+      <div class="card-info">Reads <b>870 refs</b> ← Hub + 2 refs ← DPR<br>Detailed delay reasons with turnover impact</div>
+    </div>
+  </div>
+
+  <!-- Turnover -->
+  <div style="margin-bottom:12px; padding:0 8px;">
+    <div style="font-size:12px; font-weight:700; color:#22d3ee; margin-bottom:8px;">📈 TURNOVER REPORTS (read from DPR + Hub)</div>
+  </div>
+  <div class="cards" style="margin-bottom:16px;">
+    <div class="card card-turnover">
+      <div class="card-name">TO R</div>
+      <div class="card-info">Reads <b>162 refs</b> ← DPR<br>+ 47 refs ← Hub<br>+ 19 refs ← Turnover Delays<br>Main turnover report</div>
+      <div class="card-tag tag-hidden">HIDDEN</div>
+    </div>
+    <div class="card card-turnover">
+      <div class="card-name">TO (2)</div>
+      <div class="card-info">Reads <b>109 refs</b> ← DPR<br>+ 2 refs ← Hub<br>+ 21 refs ← Turnover Delays<br>Alternate turnover view</div>
+      <div class="card-tag tag-hidden">HIDDEN</div>
+    </div>
+  </div>
+
+  <!-- Archives -->
+  <div style="margin-bottom:12px; padding:0 8px;">
+    <div style="font-size:12px; font-weight:700; color:#fb923c; margin-bottom:8px;">📂 MONTHLY ARCHIVES (older month copies)</div>
+  </div>
+  <div class="cards">
+    <div class="card card-archive">
+      <div class="card-name">Day Wise July'25</div>
+      <div class="card-info">5,523 cells<br>July 2025 daily data</div>
+    </div>
+    <div class="card card-archive">
+      <div class="card-name">Day Wise Sep'25</div>
+      <div class="card-info">8,779 cells<br>September 2025</div>
+    </div>
+    <div class="card card-archive">
+      <div class="card-name">Day Wise Oct-25</div>
+      <div class="card-info">October 2025</div>
+    </div>
+    <div class="card card-archive">
+      <div class="card-name">Day Wise Nov-25</div>
+      <div class="card-info">November 2025</div>
+    </div>
+    <div class="card card-archive" style="flex:1.5;">
+      <div class="card-name">October-25 day Wise R (2)</div>
+      <div class="card-info">Reads <b>3,603 refs</b> ← Day Wise Dec-25<br>+ 3 refs ← DPR</div>
+    </div>
   </div>
 </div>
 
-<!-- ==================== DATA INPUT (Top-Right) ==================== -->
-<div class="group grp-input" style="left:800px; top:30px; width:540px; height:100px;">
-  <div class="group-label"><span class="group-icon">🟢</span> DATA INPUT LAYER</div>
-  <div class="node nd-input" id="n-update" style="left:16px; top:40px; width:140px;">
-    <div class="node-title">Update Table</div>
-    <div class="node-detail">External/VBA Source</div>
-  </div>
-  <div class="node nd-input" id="n-calpopup" style="left:172px; top:40px; width:110px;">
-    <div class="node-title">CalPopUp</div>
-    <div class="node-detail">VBA Calendar</div>
-  </div>
-  <div class="node nd-input" id="n-datehelper" style="left:298px; top:40px; width:140px;">
-    <div class="node-title">Date_Helper</div>
-    <div class="node-detail">31 refs → DW Dec-25</div>
-  </div>
+<!-- ===== CONNECTIONS TABLE ===== -->
+<div class="connections-section">
+  <h2>📋 All 26 Verified Cross-Sheet Connections</h2>
+  <table class="conn-table">
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>From Sheet</th>
+        <th>→</th>
+        <th>To Sheet</th>
+        <th style="text-align:right">Formula Count</th>
+        <th>What It Does</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr><td>1</td><td class="from-col">December-25 day Wise R</td><td>→</td><td class="to-col">30-06-2026 (DPR)</td><td class="count-col">3,524</td><td class="type-col">Weekly physical & financial progress data</td></tr>
+      <tr><td>2</td><td class="from-col">December-25 day Wise R</td><td>→</td><td class="to-col">31-12-2025</td><td class="count-col">3,524</td><td class="type-col">Month-end snapshot</td></tr>
+      <tr><td>3</td><td class="from-col">December-25 day Wise R</td><td>→</td><td class="to-col">01-12-2025</td><td class="count-col">3,524</td><td class="type-col">Month-start snapshot</td></tr>
+      <tr><td>4</td><td class="from-col">Day Wise December-25</td><td>→</td><td class="to-col">December-25 day Wise R</td><td class="count-col">4,756</td><td class="type-col">Daily raw data into monthly processor</td></tr>
+      <tr><td>5</td><td class="from-col">October-25 day Wise R (2)</td><td>→</td><td class="to-col">Day Wise December-25</td><td class="count-col">3,603</td><td class="type-col">Previous month data references</td></tr>
+      <tr><td>6</td><td class="from-col">Delays</td><td>→</td><td class="to-col">December-25 day Wise R</td><td class="count-col">3,188</td><td class="type-col">Pulls daily delay data</td></tr>
+      <tr><td>7</td><td class="from-col">Turnover Delays July.25</td><td>→</td><td class="to-col">December-25 day Wise R</td><td class="count-col">870</td><td class="type-col">Delay breakdown analysis</td></tr>
+      <tr><td>8</td><td class="from-col">Bar Charts</td><td>→</td><td class="to-col">December-25 day Wise R</td><td class="count-col">551</td><td class="type-col">Chart source data</td></tr>
+      <tr><td>9</td><td class="from-col">S Curve</td><td>→</td><td class="to-col">December-25 day Wise R</td><td class="count-col">247</td><td class="type-col">Cumulative progress data</td></tr>
+      <tr><td>10</td><td class="from-col">TO R</td><td>→</td><td class="to-col">30-06-2026 (DPR)</td><td class="count-col">162</td><td class="type-col">Turnover vs scope data</td></tr>
+      <tr><td>11</td><td class="from-col">TO (2)</td><td>→</td><td class="to-col">30-06-2026 (DPR)</td><td class="count-col">109</td><td class="type-col">Alternate turnover view</td></tr>
+      <tr><td>12</td><td class="from-col">Bar Charts1</td><td>→</td><td class="to-col">Bar Charts</td><td class="count-col">94</td><td class="type-col">Derived chart data</td></tr>
+      <tr><td>13</td><td class="from-col">TO R</td><td>→</td><td class="to-col">December-25 day Wise R</td><td class="count-col">47</td><td class="type-col">Daily turnover details</td></tr>
+      <tr><td>14</td><td class="from-col">Date_Helper</td><td>→</td><td class="to-col">Day Wise December-25</td><td class="count-col">31</td><td class="type-col">Date sequence generation</td></tr>
+      <tr><td>15</td><td class="from-col">Delay</td><td>→</td><td class="to-col">December-25 day Wise R</td><td class="count-col">30</td><td class="type-col">Delay summary data</td></tr>
+      <tr><td>16</td><td class="from-col">TO (2)</td><td>→</td><td class="to-col">Turnover Delays July.25</td><td class="count-col">21</td><td class="type-col">Delay reason references</td></tr>
+      <tr><td>17</td><td class="from-col">TO R</td><td>→</td><td class="to-col">Turnover Delays July.25</td><td class="count-col">19</td><td class="type-col">Delay reason references</td></tr>
+      <tr><td>18</td><td class="from-col">T-9</td><td>→</td><td class="to-col">December-25 day Wise R</td><td class="count-col">5</td><td class="type-col">Cumulative quantity pull</td></tr>
+      <tr><td>19</td><td class="from-col">December-25 day Wise R</td><td>→</td><td class="to-col">30-06-2026 (DPR)</td><td class="count-col">3</td><td class="type-col">Date/header reference</td></tr>
+      <tr><td>20</td><td class="from-col">October-25 day Wise R (2)</td><td>→</td><td class="to-col">30-06-2026 (DPR)</td><td class="count-col">3</td><td class="type-col">Date reference</td></tr>
+      <tr><td>21</td><td class="from-col">Turnover Delays July.25</td><td>→</td><td class="to-col">30-06-2026 (DPR)</td><td class="count-col">2</td><td class="type-col">Financial summary</td></tr>
+      <tr><td>22</td><td class="from-col">TO (2)</td><td>→</td><td class="to-col">December-25 day Wise R</td><td class="count-col">2</td><td class="type-col">Header reference</td></tr>
+      <tr><td>23</td><td class="from-col">Delays</td><td>→</td><td class="to-col">30-06-2026 (DPR)</td><td class="count-col">1</td><td class="type-col">Date reference</td></tr>
+      <tr><td>24</td><td class="from-col">Delay December-25</td><td>→</td><td class="to-col">December-25 day Wise R</td><td class="count-col">1</td><td class="type-col">Date header</td></tr>
+      <tr><td>25</td><td class="from-col">Breakdown December-25</td><td>→</td><td class="to-col">December-25 day Wise R</td><td class="count-col">1</td><td class="type-col">Date header</td></tr>
+      <tr><td>26</td><td class="from-col">Bar Charts1</td><td>→</td><td class="to-col">December-25 day Wise R</td><td class="count-col">1</td><td class="type-col">Header reference</td></tr>
+    </tbody>
+  </table>
 </div>
 
-<!-- ==================== BOQ / RATES ==================== -->
-<div class="group grp-boq" style="left:1400px; top:30px; width:500px; height:100px;">
-  <div class="group-label"><span class="group-icon">🔵</span> BOQ / RATES</div>
-  <div class="node nd-boq" id="n-t9" style="left:16px; top:40px; width:140px;">
-    <div class="node-title">T-9</div>
-    <div class="node-detail">686 rows × 77 cols<br>5 refs → Dec DW R</div>
-  </div>
-  <div class="node nd-boq" id="n-t10mt" style="left:172px; top:40px; width:140px;">
-    <div class="node-title">T-10-MT</div>
-    <div class="node-detail">280 rows<br><b>VISIBLE</b></div>
-    <div class="node-badge badge-visible">VISIBLE</div>
-  </div>
-  <div class="node nd-boq" id="n-t10et" style="left:328px; top:40px; width:140px;">
-    <div class="node-title">T-10-ET</div>
-    <div class="node-detail">265 rows<br><b>VISIBLE</b></div>
-    <div class="node-badge badge-visible">VISIBLE</div>
-  </div>
+<!-- Footer -->
+<div style="text-align:center; margin-top:40px; padding:20px; color:#4a5080; font-size:12px;">
+  Generated by deep analysis of RVNL-03_HO_DPR.xlsm (7.51 MB) • Every formula in all 31 sheets scanned • 05 July 2026
 </div>
 
-<!-- ==================== DAY-WISE DATA ENGINE (Center) ==================== -->
-<div class="group grp-engine" style="left:600px; top:200px; width:700px; height:200px;">
-  <div class="group-label"><span class="group-icon">🟡</span> DAY-WISE DATA ENGINE</div>
-  
-  <div class="node nd-engine" id="n-dwdec25" style="left:16px; top:50px; width:260px;">
-    <div class="node-title">Day Wise December-25</div>
-    <div class="node-detail">13,453 cells | 10,439 formulas<br>755 rows × 16,381 cols</div>
-    <div class="node-badge badge-hidden">HIDDEN</div>
-  </div>
-
-  <div class="node nd-engine-hub" id="n-decdwr" style="left:320px; top:40px; width:340px;">
-    <div class="node-title">⭐ December-25 day Wise R</div>
-    <div class="node-detail">130,116 cells | 125,740 formulas<br>693 rows × 272 cols<br><b>THE CENTRAL HUB</b></div>
-    <div class="node-badge badge-hub">CENTRAL HUB · VISIBLE</div>
-  </div>
 </div>
-
-<!-- ==================== MONTHLY ARCHIVES ==================== -->
-<div class="group grp-archive" style="left:30px; top:250px; width:520px; height:160px;">
-  <div class="group-label"><span class="group-icon">🟠</span> MONTHLY ARCHIVES</div>
-  <div class="node nd-archive" id="n-dwjul" style="left:16px; top:40px; width:110px;">
-    <div class="node-title">Day Wise July'25</div>
-    <div class="node-detail">5,523 cells</div>
-  </div>
-  <div class="node nd-archive" id="n-dwsep" style="left:142px; top:40px; width:120px;">
-    <div class="node-title">Day Wise Sep'25</div>
-    <div class="node-detail">8,779 cells</div>
-  </div>
-  <div class="node nd-archive" id="n-dwoct" style="left:278px; top:40px; width:110px;">
-    <div class="node-title">Day Wise Oct-25</div>
-  </div>
-  <div class="node nd-archive" id="n-dwnov" style="left:16px; top:105px; width:120px;">
-    <div class="node-title">Day Wise Nov-25</div>
-  </div>
-  <div class="node nd-archive" id="n-octwr" style="left:152px; top:105px; width:220px;">
-    <div class="node-title">October-25 day Wise R (2)</div>
-    <div class="node-detail">3,603 refs → DW Dec-25<br>3 refs → 30-06-2026</div>
-  </div>
-</div>
-
-<!-- ==================== MAIN OUTPUT ==================== -->
-<div class="group grp-output" style="left:550px; top:480px; width:800px; height:165px;">
-  <div class="group-label"><span class="group-icon">🔴</span> MAIN OUTPUT</div>
-  
-  <div class="node nd-output" id="n-311225" style="left:16px; top:45px; width:165px;">
-    <div class="node-title">31-12-2025</div>
-    <div class="node-detail">3,524 refs<br>← Dec day Wise R</div>
-    <div class="node-badge badge-hidden">HIDDEN</div>
-  </div>
-  
-  <div class="node nd-output" id="n-011225" style="left:197px; top:45px; width:165px;">
-    <div class="node-title">01-12-2025</div>
-    <div class="node-detail">3,524 refs<br>← Dec day Wise R</div>
-    <div class="node-badge badge-hidden">HIDDEN</div>
-  </div>
-  
-  <div class="node nd-output-main" id="n-dpr" style="left:400px; top:35px; width:360px;">
-    <div class="node-title">⭐ 30-06-2026 — MAIN DPR</div>
-    <div class="node-detail">6,655 cells | 5,536 formulas<br>260 rows × 186 cols<br>3,524 refs ← Dec day Wise R<br><b>₹130.93 Cr Grand Total</b></div>
-    <div class="node-badge badge-hub">MAIN OUTPUT · VISIBLE</div>
-  </div>
-</div>
-
-<!-- ==================== VISUALIZATION ==================== -->
-<div class="group grp-viz" style="left:30px; top:480px; width:460px; height:155px;">
-  <div class="group-label"><span class="group-icon">📊</span> VISUALIZATION</div>
-  <div class="node nd-viz" id="n-barcharts" style="left:16px; top:45px; width:160px;">
-    <div class="node-title">Bar Charts</div>
-    <div class="node-detail">551 refs<br>← Dec day Wise R</div>
-  </div>
-  <div class="node nd-viz" id="n-barcharts1" style="left:192px; top:45px; width:120px;">
-    <div class="node-title">Bar Charts1</div>
-    <div class="node-detail">94 refs<br>← Bar Charts</div>
-    <div class="node-badge badge-hidden">HIDDEN</div>
-  </div>
-  <div class="node nd-viz" id="n-scurve" style="left:328px; top:45px; width:110px;">
-    <div class="node-title">S Curve</div>
-    <div class="node-detail">247 refs<br>← Dec day Wise R</div>
-  </div>
-</div>
-
-<!-- ==================== DELAY & BREAKDOWN ==================== -->
-<div class="group grp-delay" style="left:30px; top:700px; width:740px; height:155px;">
-  <div class="group-label"><span class="group-icon">⚠️</span> DELAY & BREAKDOWN</div>
-  <div class="node nd-delay" id="n-delays" style="left:16px; top:42px; width:150px;">
-    <div class="node-title">Delays</div>
-    <div class="node-detail">3,188 refs<br>← Dec day Wise R</div>
-  </div>
-  <div class="node nd-delay" id="n-delay" style="left:182px; top:42px; width:120px;">
-    <div class="node-title">Delay</div>
-    <div class="node-detail">30 refs<br>← Dec day Wise R</div>
-    <div class="node-badge badge-hidden">HIDDEN</div>
-  </div>
-  <div class="node nd-delay" id="n-delaydec" style="left:318px; top:42px; width:135px;">
-    <div class="node-title">Delay Dec-25</div>
-    <div class="node-detail">1 ref ← Dec DW R</div>
-  </div>
-  <div class="node nd-delay" id="n-breakdown" style="left:469px; top:42px; width:140px;">
-    <div class="node-title">Breakdown Dec-25</div>
-    <div class="node-detail">1 ref ← Dec DW R</div>
-  </div>
-  <div class="node nd-delay" id="n-turnoverdelays" style="left:16px; top:105px; width:250px;">
-    <div class="node-title">Turnover Delays reasons July.25</div>
-    <div class="node-detail">870 refs ← Dec day Wise R | 2 refs ← 30-06-2026</div>
-  </div>
-</div>
-
-<!-- ==================== TURNOVER ==================== -->
-<div class="group grp-turnover" style="left:820px; top:700px; width:420px; height:155px;">
-  <div class="group-label"><span class="group-icon">📈</span> TURNOVER</div>
-  <div class="node nd-turnover" id="n-tor" style="left:16px; top:42px; width:180px;">
-    <div class="node-title">TO R</div>
-    <div class="node-detail">162 refs ← 30-06-2026<br>47 refs ← Dec DW R<br>19 refs ← Turnover Delays</div>
-    <div class="node-badge badge-hidden">HIDDEN</div>
-  </div>
-  <div class="node nd-turnover" id="n-to2" style="left:212px; top:42px; width:180px;">
-    <div class="node-title">TO (2)</div>
-    <div class="node-detail">109 refs ← 30-06-2026<br>2 refs ← Dec DW R<br>21 refs ← Turnover Delays</div>
-    <div class="node-badge badge-hidden">HIDDEN</div>
-  </div>
-</div>
-
-</div><!-- end canvas -->
-</div><!-- end container -->
-
-<script>
-// ====== Pan & Zoom ======
-const container = document.getElementById('canvas-container');
-const canvas = document.getElementById('canvas');
-let scale = 0.55, panX = 20, panY = 20;
-let isPanning = false, startX, startY;
-
-function updateTransform() {
-  canvas.style.transform = `translate(${panX}px, ${panY}px) scale(${scale})`;
-  document.getElementById('zoom-label').textContent = Math.round(scale * 100) + '%';
-}
-updateTransform();
-
-container.addEventListener('mousedown', e => {
-  isPanning = true; startX = e.clientX - panX; startY = e.clientY - panY;
-});
-container.addEventListener('mousemove', e => {
-  if (!isPanning) return;
-  panX = e.clientX - startX; panY = e.clientY - startY;
-  updateTransform();
-});
-container.addEventListener('mouseup', () => isPanning = false);
-container.addEventListener('mouseleave', () => isPanning = false);
-container.addEventListener('wheel', e => {
-  e.preventDefault();
-  const delta = e.deltaY > 0 ? -0.05 : 0.05;
-  scale = Math.min(2, Math.max(0.2, scale + delta));
-  updateTransform();
-}, { passive: false });
-
-function zoomIn() { scale = Math.min(2, scale + 0.1); updateTransform(); }
-function zoomOut() { scale = Math.max(0.2, scale - 0.1); updateTransform(); }
-function resetView() { scale = 0.55; panX = 20; panY = 20; updateTransform(); }
-
-// ====== Draw Arrows ======
-const svg = document.getElementById('arrows-svg');
-const ns = 'http://www.w3.org/2000/svg';
-
-const connections = [
-  // From, To, Label, Color
-  ['n-update', 'n-decdwr', 'SUMIFS', '#38bdf8'],
-  ['n-datehelper', 'n-dwdec25', '31 refs', '#38bdf8'],
-  ['n-t9', 'n-decdwr', '5 refs', '#34d399'],
-  ['n-dwdec25', 'n-decdwr', '4,756 formulas', '#fbbf24'],
-  ['n-decdwr', 'n-dpr', '3,524 refs', '#f87171'],
-  ['n-decdwr', 'n-311225', '3,524 refs', '#fca5a5'],
-  ['n-decdwr', 'n-011225', '3,524 refs', '#fca5a5'],
-  ['n-decdwr', 'n-barcharts', '551 refs', '#818cf8'],
-  ['n-decdwr', 'n-scurve', '247 refs', '#818cf8'],
-  ['n-decdwr', 'n-delays', '3,188 refs', '#fcd34d'],
-  ['n-decdwr', 'n-delay', '30 refs', '#fcd34d'],
-  ['n-decdwr', 'n-turnoverdelays', '870 refs', '#fcd34d'],
-  ['n-barcharts', 'n-barcharts1', '94 refs', '#818cf8'],
-  ['n-dpr', 'n-tor', '162 refs', '#22d3ee'],
-  ['n-dpr', 'n-to2', '109 refs', '#22d3ee'],
-  ['n-turnoverdelays', 'n-tor', '19 refs', '#fcd34d'],
-  ['n-turnoverdelays', 'n-to2', '21 refs', '#fcd34d'],
-  ['n-octwr', 'n-dwdec25', '3,603 refs', '#fb923c'],
-  ['n-octwr', 'n-dpr', '3 refs', '#fb923c'],
-  ['n-decdwr', 'n-delaydec', '1 ref', '#fcd34d80'],
-  ['n-decdwr', 'n-breakdown', '1 ref', '#fcd34d80'],
-  ['n-decdwr', 'n-tor', '47 refs', '#22d3ee80'],
-  ['n-decdwr', 'n-to2', '2 refs', '#22d3ee80'],
-  ['n-turnoverdelays', 'n-dpr', '2 refs', '#fcd34d80'],
-  ['n-delays', 'n-dpr', '1 ref', '#fcd34d80'],
-];
-
-function getCenter(id) {
-  const el = document.getElementById(id);
-  if (!el) return { x: 0, y: 0 };
-  const r = el.getBoundingClientRect();
-  const cr = canvas.getBoundingClientRect();
-  return {
-    x: (r.left + r.width / 2 - cr.left) / scale,
-    y: (r.top + r.height / 2 - cr.top) / scale
-  };
-}
-
-function getEdgePoint(id, targetX, targetY) {
-  const el = document.getElementById(id);
-  if (!el) return { x: 0, y: 0 };
-  const r = el.getBoundingClientRect();
-  const cr = canvas.getBoundingClientRect();
-  const cx = (r.left + r.width / 2 - cr.left) / scale;
-  const cy = (r.top + r.height / 2 - cr.top) / scale;
-  const hw = r.width / 2 / scale;
-  const hh = r.height / 2 / scale;
-  
-  const dx = targetX - cx;
-  const dy = targetY - cy;
-  const angle = Math.atan2(dy, dx);
-  
-  // Find intersection with rectangle edge
-  const tanA = Math.abs(Math.tan(angle));
-  let ex, ey;
-  if (tanA <= hh / hw) {
-    ex = dx > 0 ? hw : -hw;
-    ey = ex * Math.tan(angle);
-  } else {
-    ey = dy > 0 ? hh : -hh;
-    ex = ey / Math.tan(angle);
-  }
-  return { x: cx + ex, y: cy + ey };
-}
-
-function drawArrows() {
-  svg.innerHTML = '';
-  
-  // Arrow marker
-  const defs = document.createElementNS(ns, 'defs');
-  connections.forEach((_, i) => {
-    const marker = document.createElementNS(ns, 'marker');
-    marker.setAttribute('id', `arrowhead-${i}`);
-    marker.setAttribute('markerWidth', '8');
-    marker.setAttribute('markerHeight', '6');
-    marker.setAttribute('refX', '7');
-    marker.setAttribute('refY', '3');
-    marker.setAttribute('orient', 'auto');
-    const polygon = document.createElementNS(ns, 'polygon');
-    polygon.setAttribute('points', '0 0, 8 3, 0 6');
-    polygon.setAttribute('fill', connections[i][3]);
-    polygon.setAttribute('opacity', '0.7');
-    marker.appendChild(polygon);
-    defs.appendChild(marker);
-  });
-  svg.appendChild(defs);
-
-  connections.forEach(([fromId, toId, label, color], i) => {
-    const fromC = getCenter(fromId);
-    const toC = getCenter(toId);
-    const from = getEdgePoint(fromId, toC.x, toC.y);
-    const to = getEdgePoint(toId, fromC.x, fromC.y);
-
-    // Curved path
-    const mx = (from.x + to.x) / 2;
-    const my = (from.y + to.y) / 2;
-    const dx = to.x - from.x;
-    const dy = to.y - from.y;
-    const dist = Math.sqrt(dx * dx + dy * dy);
-    const curve = Math.min(dist * 0.15, 40);
-    const cx1 = mx - dy * curve / dist * 0.3;
-    const cy1 = my + dx * curve / dist * 0.3;
-
-    const path = document.createElementNS(ns, 'path');
-    const d = `M ${from.x} ${from.y} Q ${cx1} ${cy1} ${to.x} ${to.y}`;
-    path.setAttribute('d', d);
-    path.setAttribute('stroke', color);
-    path.setAttribute('class', 'arrow-line');
-    path.setAttribute('marker-end', `url(#arrowhead-${i})`);
-    svg.appendChild(path);
-
-    // Label background + text
-    const lx = (from.x + to.x) / 2 + (cy1 - my) * 0.15;
-    const ly = (from.y + to.y) / 2 - (cx1 - mx) * 0.15;
-    
-    if (label) {
-      const textEl = document.createElementNS(ns, 'text');
-      textEl.setAttribute('x', lx);
-      textEl.setAttribute('y', ly);
-      textEl.setAttribute('text-anchor', 'middle');
-      textEl.setAttribute('dominant-baseline', 'middle');
-      textEl.setAttribute('class', 'arrow-label');
-      textEl.setAttribute('fill', color);
-      textEl.textContent = label;
-      
-      // Background rect (added after measuring)
-      const bg = document.createElementNS(ns, 'rect');
-      bg.setAttribute('class', 'arrow-bg');
-      bg.setAttribute('rx', '3');
-      svg.appendChild(bg);
-      svg.appendChild(textEl);
-      
-      // Size bg after text renders
-      requestAnimationFrame(() => {
-        const bbox = textEl.getBBox();
-        bg.setAttribute('x', bbox.x - 3);
-        bg.setAttribute('y', bbox.y - 1);
-        bg.setAttribute('width', bbox.width + 6);
-        bg.setAttribute('height', bbox.height + 2);
-      });
-    }
-  });
-}
-
-// Draw after layout settles
-setTimeout(drawArrows, 100);
-window.addEventListener('resize', () => setTimeout(drawArrows, 50));
-</script>
 </body>
 </html>
